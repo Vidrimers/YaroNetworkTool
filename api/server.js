@@ -73,13 +73,6 @@ import tspuRouter from './routes/tspu.js';
 import { requireApiKey } from './middleware/auth.js';
 import { rateLimit } from './middleware/rate-limit.js';
 
-// Rate limiting для публичного subscription endpoint (защита от перебора UUID)
-const subscriptionRateLimit = rateLimit({
-  windowMs: 60000,   // 1 минута
-  max: 30,           // 30 запросов в минуту с одного IP
-  keyPrefix: 'sub'
-});
-
 // Rate limiting для защищённых API endpoints
 const apiRateLimit = rateLimit({
   windowMs: 60000,   // 1 минута
@@ -94,7 +87,7 @@ app.use('/api/clients', clientsRouter);
 app.use('/api/stats', statsRouter);
 app.use('/api/extension-requests', extensionRequestsRouter);
 app.use('/api/tspu', tspuRouter);
-app.use('/subscription', subscriptionRateLimit, subscriptionRouter);
+app.use('/subscription', subscriptionRouter);
 
 // 404 handler
 app.use((req, res) => {

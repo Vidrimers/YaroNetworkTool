@@ -12,12 +12,10 @@ export function generateSubscription({
   shortId,
   sni = 'www.microsoft.com',
   ss2022Password,
-  clientName = 'MyVPN',
-  includeRussianProxy = true
+  clientName = 'MyVPN'
 }) {
   const nodes = [];
   const realityServerIp = '1xbetlineboom.xyz';
-  const russianProxyIp = '185.244.172.188';
 
   // 1-5: Reality прямые
   nodes.push(generateVlessLink({ name: `${clientName} - Reality XHTTP`, uuid, serverIp: realityServerIp, port: 8443, network: 'xhttp', security: 'reality', publicKey, shortId, sni, path: '/api/v1/documents' }));
@@ -26,30 +24,19 @@ export function generateSubscription({
   nodes.push(generateVlessLink({ name: `${clientName} - Reality Vision`, uuid, serverIp: realityServerIp, port: 8446, network: 'tcp', security: 'reality', publicKey, shortId, sni, flow: 'xtls-rprx-vision' }));
   nodes.push(generateVlessLink({ name: `${clientName} - Reality Vision 443`, uuid, serverIp: realityServerIp, port: 443, network: 'tcp', security: 'reality', publicKey, shortId, sni, flow: 'xtls-rprx-vision' }));
 
-  // 6-9: Reality RU Proxy
-  if (includeRussianProxy) {
-    nodes.push(generateVlessLink({ name: `${clientName} - RU Reality XHTTP`, uuid, serverIp: russianProxyIp, port: 8443, network: 'xhttp', security: 'reality', publicKey, shortId, sni, path: '/api/v1/documents' }));
-    nodes.push(generateVlessLink({ name: `${clientName} - RU Reality TCP`, uuid, serverIp: russianProxyIp, port: 8444, network: 'tcp', security: 'reality', publicKey, shortId, sni }));
-    nodes.push(generateVlessLink({ name: `${clientName} - RU Reality gRPC`, uuid, serverIp: russianProxyIp, port: 8445, network: 'grpc', security: 'reality', publicKey, shortId, sni, serviceName: 'vless-grpc' }));
-    nodes.push(generateVlessLink({ name: `${clientName} - RU Reality Vision`, uuid, serverIp: russianProxyIp, port: 8446, network: 'tcp', security: 'reality', publicKey, shortId, sni, flow: 'xtls-rprx-vision' }));
-  }
-
-  // 10-11: VLESS WS TLS
+  // 6-7: VLESS WS TLS
   nodes.push(generateVlessLink({ name: `${clientName} - VLESS WS TLS 443`, uuid, serverIp, port: 443, network: 'ws', security: 'tls', sni: serverIp, path: '/vless-ws' }));
   nodes.push(generateVlessLink({ name: `${clientName} - VLESS WS TLS 2053`, uuid, serverIp, port: 2053, network: 'ws', security: 'tls', sni: serverIp, path: '/vless-ws' }));
 
-  // 12-13: SS2022
+  // 8: SS2022
   if (ss2022Password) {
     nodes.push(generateShadowsocksLink({ name: `${clientName} - SS2022`, password: ss2022Password, serverIp, port: 8448, method: '2022-blake3-aes-128-gcm' }));
-    if (includeRussianProxy) {
-      nodes.push(generateShadowsocksLink({ name: `${clientName} - RU SS2022`, password: ss2022Password, serverIp: russianProxyIp, port: 8448, method: '2022-blake3-aes-128-gcm' }));
-    }
   }
 
-  // 14: VLESS WS
+  // 9: VLESS WS
   nodes.push(generateVlessLink({ name: `${clientName} - VLESS WS`, uuid, serverIp, port: 8449, network: 'ws', security: 'none', path: '/ws' }));
 
-  // 15: Hysteria2
+  // 10: Hysteria2
   nodes.push(generateHysteria2Link({
     name: `${clientName} - Hysteria2`,
     password: process.env.HYSTERIA2_PASSWORD || 'admin_test_password_123',
@@ -71,12 +58,10 @@ export function generateXrayConfig({
   shortId,
   sni = 'www.microsoft.com',
   ss2022Password,
-  clientName = 'MyVPN',
-  includeRussianProxy = true
+  clientName = 'MyVPN'
 }) {
   const outbounds = [];
   const domain = '1xbetlineboom.xyz';
-  const russianProxyIp = '185.244.172.188';
 
   function addReality({ tag, server, port, network, flow = '' }) {
     const streamSettings = {
@@ -113,14 +98,6 @@ export function generateXrayConfig({
   addReality({ tag: `${clientName} - Reality Vision`, server: domain, port: 8446, network: 'tcp', flow: 'xtls-rprx-vision' });
   addReality({ tag: `${clientName} - Reality Vision 443`, server: domain, port: 443, network: 'tcp', flow: 'xtls-rprx-vision' });
 
-  // Reality RU Proxy
-  if (includeRussianProxy) {
-    addReality({ tag: `${clientName} - RU Reality XHTTP`, server: russianProxyIp, port: 8443, network: 'xhttp' });
-    addReality({ tag: `${clientName} - RU Reality TCP`, server: russianProxyIp, port: 8444, network: 'tcp' });
-    addReality({ tag: `${clientName} - RU Reality gRPC`, server: russianProxyIp, port: 8445, network: 'grpc' });
-    addReality({ tag: `${clientName} - RU Reality Vision`, server: russianProxyIp, port: 8446, network: 'tcp', flow: 'xtls-rprx-vision' });
-  }
-
   // VLESS WS TLS
   addWsTls({ tag: `${clientName} - VLESS WS TLS 443`, server: domain, port: 443, path: '/vless-ws' });
   addWsTls({ tag: `${clientName} - VLESS WS TLS 2053`, server: domain, port: 2053, path: '/vless-ws' });
@@ -131,12 +108,6 @@ export function generateXrayConfig({
       protocol: 'shadowsocks', tag: `${clientName} - SS2022`,
       settings: { servers: [{ address: domain, port: 8448, method: '2022-blake3-aes-128-gcm', password: ss2022Password }] }
     });
-    if (includeRussianProxy) {
-      outbounds.push({
-        protocol: 'shadowsocks', tag: `${clientName} - RU SS2022`,
-        settings: { servers: [{ address: russianProxyIp, port: 8448, method: '2022-blake3-aes-128-gcm', password: ss2022Password }] }
-      });
-    }
   }
 
   // VLESS WS

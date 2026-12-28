@@ -13,7 +13,8 @@ const execAsync = promisify(exec);
 const VPN_PORTS = [
   { port: 443, name: 'HTTPS' },
   { port: 8443, name: 'Reality XHTTP' },
-  { port: 8444, name: 'Reality TCP' },
+  { port: 8445, name: 'Reality XHTTP 2' },
+  { port: 8446, name: 'Reality Vision' },
   { port: 8448, name: 'SS2022' },
   { port: 8449, name: 'VLESS WS' },
 ];

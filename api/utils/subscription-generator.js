@@ -19,8 +19,7 @@ export function generateSubscription({
 
   // 1-5: Reality прямые
   nodes.push(generateVlessLink({ name: `${clientName} - Reality XHTTP`, uuid, serverIp: realityServerIp, port: 8443, network: 'xhttp', security: 'reality', publicKey, shortId, sni, path: '/api/v1/documents' }));
-  nodes.push(generateVlessLink({ name: `${clientName} - Reality TCP`, uuid, serverIp: realityServerIp, port: 8444, network: 'tcp', security: 'reality', publicKey, shortId, sni }));
-  nodes.push(generateVlessLink({ name: `${clientName} - Reality gRPC`, uuid, serverIp: realityServerIp, port: 8445, network: 'grpc', security: 'reality', publicKey, shortId, sni, serviceName: 'vless-grpc' }));
+  nodes.push(generateVlessLink({ name: `${clientName} - Reality XHTTP 2`, uuid, serverIp: realityServerIp, port: 8445, network: 'xhttp', security: 'reality', publicKey, shortId, sni, path: '/api/v1/documents' }));
   nodes.push(generateVlessLink({ name: `${clientName} - Reality Vision`, uuid, serverIp: realityServerIp, port: 8446, network: 'tcp', security: 'reality', publicKey, shortId, sni, flow: 'xtls-rprx-vision' }));
   nodes.push(generateVlessLink({ name: `${clientName} - Reality Vision 443`, uuid, serverIp: realityServerIp, port: 443, network: 'tcp', security: 'reality', publicKey, shortId, sni, flow: 'xtls-rprx-vision' }));
 
@@ -33,10 +32,10 @@ export function generateSubscription({
     nodes.push(generateShadowsocksLink({ name: `${clientName} - SS2022`, password: ss2022Password, serverIp, port: 8448, method: '2022-blake3-aes-128-gcm' }));
   }
 
-  // 9: VLESS WS
-  nodes.push(generateVlessLink({ name: `${clientName} - VLESS WS`, uuid, serverIp, port: 8449, network: 'ws', security: 'none', path: '/ws' }));
+  // Прямой незашифрованный VLESS WS (порт 8449) убран: listen переведён на 127.0.0.1,
+  // доступ только через nginx с TLS (ссылки "VLESS WS TLS 443/2053" выше)
 
-  // 10: Hysteria2
+  // 9: Hysteria2
   nodes.push(generateHysteria2Link({
     name: `${clientName} - Hysteria2`,
     password: process.env.HYSTERIA2_PASSWORD || 'admin_test_password_123',
@@ -70,8 +69,7 @@ export function generateXrayConfig({
       realitySettings: { serverName: sni, fingerprint: 'firefox', publicKey, shortId }
     };
     if (network === 'tcp') streamSettings.tcpSettings = { header: { type: 'none' } };
-    if (network === 'xhttp') streamSettings.xhttpSettings = { path: '/api/v1/documents', mode: 'stream-one' };
-    if (network === 'grpc') streamSettings.grpcSettings = { serviceName: 'vless-grpc' };
+    if (network === 'xhttp') streamSettings.xhttpSettings = { path: '/api/v1/documents', mode: 'packet-up' };
     outbounds.push({
       protocol: 'vless', tag,
       settings: { vnext: [{ address: server, port, users: [{ id: uuid, encryption: 'none', flow }] }] },
@@ -93,8 +91,7 @@ export function generateXrayConfig({
 
   // Reality прямые
   addReality({ tag: `${clientName} - Reality XHTTP`, server: domain, port: 8443, network: 'xhttp' });
-  addReality({ tag: `${clientName} - Reality TCP`, server: domain, port: 8444, network: 'tcp' });
-  addReality({ tag: `${clientName} - Reality gRPC`, server: domain, port: 8445, network: 'grpc' });
+  addReality({ tag: `${clientName} - Reality XHTTP 2`, server: domain, port: 8445, network: 'xhttp' });
   addReality({ tag: `${clientName} - Reality Vision`, server: domain, port: 8446, network: 'tcp', flow: 'xtls-rprx-vision' });
   addReality({ tag: `${clientName} - Reality Vision 443`, server: domain, port: 443, network: 'tcp', flow: 'xtls-rprx-vision' });
 
@@ -110,12 +107,7 @@ export function generateXrayConfig({
     });
   }
 
-  // VLESS WS
-  outbounds.push({
-    protocol: 'vless', tag: `${clientName} - VLESS WS`,
-    settings: { vnext: [{ address: domain, port: 8449, users: [{ id: uuid, encryption: 'none', flow: '' }] }] },
-    streamSettings: { network: 'ws', wsSettings: { path: '/ws' } }
-  });
+  // Прямой незашифрованный VLESS WS (8449) убран — доступ только через nginx с TLS
 
   // direct + block
   outbounds.push({ protocol: 'freedom', tag: 'direct' }, { protocol: 'blackhole', tag: 'block' });

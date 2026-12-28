@@ -62,8 +62,13 @@ router.get('/:uuid', async (req, res, next) => {
     const wantsXray = format === 'xray' || (!format && XRAY_CLIENTS.test(userAgent));
 
     if (wantsXray) {
+      // Профиль роутинга: ?profile=full | ru-direct | ru-split (по умолчанию ru-direct)
+      const profile = ['full', 'ru-direct', 'ru-split'].includes(req.query.profile)
+        ? req.query.profile
+        : 'ru-direct';
+
       // Xray JSON с балансировщиком "Авто" (leastLoad)
-      const xrayConfig = generateXrayConfig(subscriptionParams);
+      const xrayConfig = generateXrayConfig({ ...subscriptionParams, profile });
       res.set('Content-Type', 'application/json');
       res.set('Profile-Update-Interval', '6');
       res.set('Subscription-Userinfo', `upload=0; download=0; total=0; expire=0`);

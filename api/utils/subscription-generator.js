@@ -57,7 +57,8 @@ export function generateXrayConfig({
   shortId,
   sni = 'www.microsoft.com',
   ss2022Password,
-  clientName = 'MyVPN'
+  clientName = 'MyVPN',
+  profile = 'ru-direct'
 }) {
   const outbounds = [];
   const domain = '1xbetlineboom.xyz';
@@ -114,32 +115,104 @@ export function generateXrayConfig({
 
   const proxyTag = outbounds[0].tag; // первый proxy — дефолтный
 
+  // Валидация профиля роутинга
+  const validProfiles = ['full', 'ru-direct', 'ru-split'];
+  const routingProfile = validProfiles.includes(profile) ? profile : 'ru-direct';
+
   return {
     log: { loglevel: 'warning' },
-    dns: { servers: ['8.8.8.8', '77.88.8.8'] },
+    dns: buildClientDNS(routingProfile),
+    ...(routingProfile === 'ru-split' ? {
+      fakedns: [{ ipPool: '198.18.0.0/15', poolSize: 65535 }]
+    } : {}),
     inbounds: [
       {
         protocol: 'socks', tag: 'socks', listen: '127.0.0.1', port: 10808,
         settings: { auth: 'noauth', udp: true },
-        sniffing: { enabled: true, routeOnly: true, destOverride: ['http', 'tls', 'quic'] }
+        sniffing: { enabled: true, routeOnly: true, destOverride: routingProfile === 'ru-split' ? ['http', 'tls', 'quic', 'fakedns'] : ['http', 'tls', 'quic'] }
       },
       {
         protocol: 'http', tag: 'http', listen: '127.0.0.1', port: 10809,
         settings: { allowTransparent: false },
-        sniffing: { enabled: true, routeOnly: true, destOverride: ['http', 'tls', 'quic'] }
+        sniffing: { enabled: true, routeOnly: true, destOverride: routingProfile === 'ru-split' ? ['http', 'tls', 'quic', 'fakedns'] : ['http', 'tls', 'quic'] }
       }
     ],
     outbounds,
-    routing: {
-      domainStrategy: 'AsIs',
-      rules: [
-        { type: 'field', ip: ['geoip:private'], outboundTag: 'direct' },
-        { type: 'field', protocol: ['bittorrent'], outboundTag: 'direct' },
-        { type: 'field', network: 'tcp,udp', outboundTag: proxyTag }
-      ]
-    },
-    remarks: `${clientName} VPN`
+    routing: buildClientRouting(routingProfile, proxyTag),
+    remarks: `${clientName} VPN (${routingProfile})`
   };
+}
+
+// === КЛИЕНТСКИЕ ПРОФИЛИ РОУТИНГА ===
+// Адаптированы под наш сервер (по мотивам профилей Kisspeeker-vpn):
+// - full:      всё через VPN
+// - ru-direct: RU-сайты напрямью, остальное через VPN (для клиентов в РФ)
+// - ru-split:  через VPN только RU/YouTube, остальное напрямую (для клиентов вне РФ)
+
+const RU_SITES = ['domain:ru', 'domain:su', 'domain:xn--p1ai', 'geosite:category-ru'];
+const YT_SITES = ['geosite:youtube', 'domain:gvt1.com', 'domain:gvt2.com'];
+const PRIVATE_NETS = [
+  '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.0/8',
+  '169.254.0.0/16', 'fd00::/8', 'fe80::/10', '::1/128',
+];
+
+function buildClientRouting(profile, proxyTag) {
+  const LAN = { type: 'field', ip: PRIVATE_NETS, outboundTag: 'direct' };
+  const BT = { type: 'field', protocol: ['bittorrent'], outboundTag: 'direct' };
+  const REST = { type: 'field', network: 'tcp,udp', outboundTag: proxyTag };
+
+  switch (profile) {
+    case 'ru-direct':
+      return {
+        domainStrategy: 'IPIfNonMatch',
+        rules: [
+          LAN,
+          { type: 'field', domain: RU_SITES, outboundTag: 'direct' },
+          { type: 'field', ip: ['geoip:ru'], outboundTag: 'direct' },
+          BT,
+          REST,
+        ],
+      };
+    case 'ru-split':
+      return {
+        domainStrategy: 'IPIfNonMatch',
+        rules: [
+          LAN,
+          { type: 'field', domain: [...YT_SITES, ...RU_SITES], outboundTag: proxyTag },
+          { type: 'field', ip: ['geoip:ru'], outboundTag: proxyTag },
+          BT,
+          { type: 'field', network: 'tcp,udp', outboundTag: 'direct' },
+        ],
+      };
+    case 'full':
+    default:
+      return {
+        domainStrategy: 'AsIs',
+        rules: [LAN, BT, REST],
+      };
+  }
+}
+
+function buildClientDNS(profile) {
+  if (profile === 'ru-split') {
+    return {
+      queryStrategy: 'UseIPv4',
+      servers: [
+        { address: 'fakedns', domains: [...YT_SITES, ...RU_SITES] },
+        'https://8.8.8.8/dns-query',
+      ],
+    };
+  }
+  if (profile === 'ru-direct') {
+    return {
+      hosts: { 'common.dot.dns.yandex.net': '77.88.8.8' },
+      servers: [
+        'https://1.1.1.1/dns-query',
+        { address: 'https://common.dot.dns.yandex.net/dns-query', domains: RU_SITES, skipFallback: true },
+      ],
+    };
+  }
+  return { servers: ['https://1.1.1.1/dns-query'] };
 }
 
 // === УТИЛИТЫ ДЛЯ PLAIN TEXT ССЫЛОК ===

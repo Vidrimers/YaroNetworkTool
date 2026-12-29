@@ -35,6 +35,50 @@ router.post('/check', async (req, res, next) => {
 });
 
 /**
+ * POST /api/tspu/report — приём отчёта диагностики с роутера (из РФ-сети)
+ * Body: полный JSON отчёта + поле router_ts
+ */
+router.post('/report', async (req, res, next) => {
+  try {
+    const report = req.body;
+    if (!report || typeof report !== 'object') {
+      return res.status(400).json({ success: false, error: 'Empty report' });
+    }
+
+    const fs = await import('fs');
+    const REPORT_FILE = process.env.TSPU_REPORT_FILE || '/home/xray-vpn/tspu-last-report.json';
+    const enriched = {
+      ...report,
+      received_at: new Date().toISOString(),
+    };
+    fs.writeFileSync(REPORT_FILE, JSON.stringify(enriched, null, 2));
+
+    res.json({ success: true, saved_at: enriched.received_at });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * GET /api/tspu/last-report — последний отчёт роутера (для бота)
+ */
+router.get('/last-report', async (req, res, next) => {
+  try {
+    const fs = await import('fs');
+    const REPORT_FILE = process.env.TSPU_REPORT_FILE || '/home/xray-vpn/tspu-last-report.json';
+
+    if (!fs.existsSync(REPORT_FILE)) {
+      return res.json({ success: false, error: 'no_report', message: 'Отчёт ещё не поступал' });
+    }
+
+    const report = JSON.parse(fs.readFileSync(REPORT_FILE, 'utf8'));
+    res.json({ success: true, report });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
  * GET /api/tspu/check
  * Query: ?ip=...
  * То же самое, но через GET для удобства

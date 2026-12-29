@@ -28,6 +28,7 @@
   "inbounds": [
     {
       "port": 8443,
+      "tag": "in-8443",
       "protocol": "vless",
       "settings": {
         "clients": [
@@ -76,6 +77,7 @@
     },
     {
       "port": 8445,
+      "tag": "in-8445",
       "protocol": "vless",
       "settings": {
         "clients": [
@@ -124,6 +126,7 @@
     },
     {
       "port": 8446,
+      "tag": "in-8446",
       "protocol": "vless",
       "settings": {
         "clients": [
@@ -165,6 +168,7 @@
     },
     {
       "port": 8448,
+      "tag": "in-8448",
       "protocol": "shadowsocks",
       "settings": {
         "method": "2022-blake3-aes-128-gcm",
@@ -180,6 +184,7 @@
     {
       "listen": "127.0.0.1",
       "port": 8449,
+      "tag": "in-8449",
       "protocol": "vless",
       "settings": {
         "clients": [

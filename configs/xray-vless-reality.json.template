@@ -178,26 +178,6 @@
       }
     },
     {
-      "port": 8450,
-      "protocol": "shadowsocks",
-      "settings": {
-        "method": "2022-blake3-aes-128-gcm",
-        "password": "${SS2022_PASSWORD}",
-        "network": "tcp",
-        "clients": []
-      },
-      "streamSettings": {
-        "network": "ws",
-        "wsSettings": {
-          "path": "/ss-ws"
-        }
-      },
-      "sniffing": {
-        "enabled": true,
-        "destOverride": ["http", "tls", "quic", "fakedns"]
-      }
-    },
-    {
       "listen": "127.0.0.1",
       "port": 8449,
       "protocol": "vless",

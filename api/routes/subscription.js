@@ -58,6 +58,17 @@ router.get('/:uuid', async (req, res, next) => {
       clientName: client.name
     };
 
+    // Данные для заголовка subscription-userinfo: клиенты (Happ, INCY, v2rayNG)
+    // показывают «Трафик: X / Y ГБ» и «Действует до» из этих значений.
+    // download/total — в байтах, expire — unix-time окончания подписки.
+    const GB = 1024 ** 3;
+    const usedBytes = Math.max(0, Math.round((client.traffic_used_gb || 0) * GB));
+    const totalBytes = Math.max(0, Math.round((client.traffic_limit_gb || 0) * GB));
+    const expireTs = client.subscription_end
+      ? Math.floor(new Date(client.subscription_end).getTime() / 1000)
+      : 0;
+    const userinfo = `upload=0; download=${usedBytes}; total=${totalBytes}; expire=${expireTs}`;
+
     // Определяем формат: явный параметр > User-Agent > plain text
     const wantsXray = format === 'xray' || (!format && XRAY_CLIENTS.test(userAgent));
 
@@ -71,7 +82,7 @@ router.get('/:uuid', async (req, res, next) => {
       const xrayConfig = generateXrayConfig({ ...subscriptionParams, profile });
       res.set('Content-Type', 'application/json');
       res.set('Profile-Update-Interval', '6');
-      res.set('Subscription-Userinfo', `upload=0; download=0; total=0; expire=0`);
+      res.set('Subscription-Userinfo', userinfo);
       return res.json(xrayConfig);
     }
 
@@ -88,7 +99,7 @@ router.get('/:uuid', async (req, res, next) => {
     const base64 = subscriptionToBase64(subscription);
     res.set('Content-Type', 'text/plain');
     res.set('Profile-Update-Interval', '6');
-    res.set('Subscription-Userinfo', `upload=0; download=0; total=0; expire=0`);
+    res.set('Subscription-Userinfo', userinfo);
     res.send(base64);
     
   } catch (error) {

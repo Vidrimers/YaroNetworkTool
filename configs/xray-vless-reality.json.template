@@ -234,11 +234,9 @@
     {
       "protocol": "freedom",
       "tag": "direct",
-      "settings": {
-        "domainStrategy": "UseIP"
-      },
       "streamSettings": {
         "sockopt": {
+          "domainStrategy": "UseIP",
           "tcpKeepAliveInterval": 30,
           "tcpKeepAliveIdle": 60,
           "tcpFastOpen": true
@@ -249,9 +247,8 @@
       "protocol": "socks",
       "tag": "warp",
       "settings": {
-        "servers": [
-          {"address": "127.0.0.1", "port": 40000}
-        ]
+        "address": "127.0.0.1",
+        "port": 40000
       }
     },
     {
